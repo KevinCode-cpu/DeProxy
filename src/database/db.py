@@ -1,6 +1,11 @@
 from src.database.config import supabase, SUPABASE_URL
 
 import bcrypt
+import httpx
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """The app could not connect to its attendance database."""
 
 
 def _normalize_attendance_rows(rows):
@@ -44,6 +49,10 @@ def _execute_supabase(callable_obj):
 
     try:
         return callable_obj()
+    except httpx.TransportError as exc:
+        raise DatabaseUnavailableError(
+            "The attendance database is temporarily unavailable. Please try again in a few minutes."
+        ) from exc
     except Exception as exc:
         message = str(exc)
         if "Unregistered API key" in message or "JSON could not be generated" in message or "401" in message:

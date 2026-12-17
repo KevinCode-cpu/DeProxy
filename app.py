@@ -1,8 +1,11 @@
+import logging
+
 import streamlit as st
 from src.screens.home_screen import home_screen
 from src.screens.teacher_screen import teacher_screen
 from src.screens.student_screen import student_screen
 from src.components.dialog_auto_enroll import auto_enroll_dialog
+from src.database.db import DatabaseUnavailableError
 from src.navigation import (
     setup_navigation,
     inject_back_button_js,
@@ -46,5 +49,10 @@ def main():
       if st.session_state.get('is_logged_in') and st.session_state.get('user_role') == 'student':
          auto_enroll_dialog(join_code)
 
-main()
+try:
+   main()
+except DatabaseUnavailableError as exc:
+   logging.getLogger(__name__).warning("DeProxy could not reach Supabase", exc_info=True)
+   st.error(str(exc))
+   st.button("Try again", key="retry_database")
 
